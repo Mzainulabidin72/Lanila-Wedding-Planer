@@ -15,6 +15,7 @@ import type {
   ActivityLogEntry,
   BudgetItem,
   BudgetPayment,
+  EventPlan,
   Guest,
   GiftRecord,
   PreparationStage,
@@ -23,12 +24,14 @@ import type {
   WeddingTask,
   WeddingWorkspace,
 } from "./types";
+import { emptyEventPlan, normalizeEventPlan } from "./events";
 
 export const STORAGE_VERSION = 2;
 
 export interface UserData {
   version: typeof STORAGE_VERSION;
   workspace: WeddingWorkspace | null;
+  eventPlan: EventPlan;
   stages: PreparationStage[];
   tasks: WeddingTask[];
   budgetItems: BudgetItem[];
@@ -101,6 +104,7 @@ export function emptyUserData(): UserData {
   return {
     version: STORAGE_VERSION,
     workspace: null,
+    eventPlan: emptyEventPlan(),
     stages: [],
     tasks: [],
     budgetItems: [],
@@ -128,6 +132,7 @@ export function parseUserData(raw: string | null, userId: string): UserData | nu
     if (data.workspace != null) {
       if (typeof data.workspace !== "object" || data.workspace.ownerId !== userId) return null;
     }
+    data.eventPlan = normalizeEventPlan(data.eventPlan);
     return data as UserData;
   } catch {
     return null;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createMemoryStorage } from "@/test/memory-storage";
 import { createWorkspace } from "./store-actions";
+import { emptyEventPlan } from "./events";
 import {
   emptyUserData,
   isOwnStorageEvent,
@@ -46,6 +47,22 @@ describe("penyimpanan per akun", () => {
     saveUserData(st, A, project(A, "Proyek Alpha"));
     st.setItem(storageKey(B), st.getItem(storageKey(A)) as string);
     expect(loadUserData(st, B).workspace).toBeNull();
+  });
+
+  it("detail acara tersimpan dan tetap terpisah per akun", () => {
+    const st = createMemoryStorage();
+    const a = { ...project(A, "Proyek Alpha"), eventPlan: emptyEventPlan() };
+    a.eventPlan.akad.venue = "Gedung Alpha";
+    saveUserData(st, A, a);
+    expect(loadUserData(st, A).eventPlan.akad.venue).toBe("Gedung Alpha");
+    expect(loadUserData(st, B).eventPlan.akad.venue).toBe("");
+  });
+
+  it("data akun lama mendapat event plan kosong saat dibaca", () => {
+    const st = createMemoryStorage();
+    const { eventPlan: _eventPlan, ...legacyData } = project(A, "Proyek Lama");
+    st.setItem(storageKey(A), JSON.stringify(legacyData));
+    expect(loadUserData(st, A).eventPlan.resepsi.services.catering.name).toBe("");
   });
 
   it("menolak menulis data yang pemiliknya bukan akun itu", () => {

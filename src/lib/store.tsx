@@ -27,7 +27,7 @@ import {
 import type { GuestErrors, RawGuestInput } from "./guests";
 import type { RawSeserahanInput, SeserahanErrors, SeserahanStatus } from "./seserahan";
 import type { RawPaymentInput, RawVendorInput } from "./vendors";
-import type { Guest, RsvpStatus, SeserahanItem, Vendor, VendorStatus, WeddingWorkspace } from "./types";
+import type { EventPlan, Guest, RsvpStatus, SeserahanItem, Vendor, VendorStatus, WeddingWorkspace } from "./types";
 
 type StoreData = Omit<UserData, "version">;
 
@@ -52,6 +52,7 @@ export type GuestResult =
 interface StoreContextValue extends StoreData {
   /** Membuat proyek pernikahan milik akun ini. Mengembalikan proyek (atau yang sudah ada). */
   createWorkspace: (input: actions.NewWorkspaceInput) => WeddingWorkspace | null;
+  saveEventPlan: (eventPlan: EventPlan) => boolean;
   updateWorkspaceBudget: (targetBudget: number) => void;
   updatePreparationStatus: (stageId: string, itemId: string, status: Parameters<typeof actions.updatePreparationStatus>[3]) => void;
   updateTaskStatus: (taskId: string, status: Parameters<typeof actions.updateTaskStatus>[2]) => void;
@@ -202,7 +203,16 @@ export function StoreProvider({ userId, actorName, storage, children }: StorePro
     void _version;
     return {
       ...data,
-      createWorkspace: (input) => commit((s) => actions.createWorkspace(s, userId, input)).workspace,
+      createWorkspace: (input) => {
+        if (stateRef.current.workspace) return stateRef.current.workspace;
+        const next = actions.createWorkspace(stateRef.current, userId, input);
+        if (!next.workspace) return null;
+        return persistThenCommit(next) ? next.workspace : null;
+      },
+      saveEventPlan: (eventPlan) => {
+        if (!stateRef.current.workspace) return false;
+        return persistThenCommit({ ...stateRef.current, eventPlan });
+      },
       updateWorkspaceBudget: (targetBudget) =>
         void commit((s) => actions.updateWorkspaceBudget(s, targetBudget, ctx())),
       updatePreparationStatus: (stageId, itemId, status) =>
@@ -262,7 +272,7 @@ export function StoreProvider({ userId, actorName, storage, children }: StorePro
       },
       getLegacyBackup: () => legacy.buildBackupFile(store),
     };
-  }, [state, userId, actorName, commit, run, runItem, runVendor, store, legacyEntries]);
+  }, [state, userId, actorName, commit, persistThenCommit, run, runItem, runVendor, store, legacyEntries]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

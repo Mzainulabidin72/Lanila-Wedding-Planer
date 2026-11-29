@@ -22,6 +22,56 @@ export interface WeddingWorkspace {
   targetBudget: number;
 }
 
+export type WeddingEventKind = "akad" | "resepsi";
+
+export interface EventLocation {
+  date: string;
+  startTime: string;
+  endTime: string;
+  venue: string;
+  address: string;
+  notes: string;
+  mapUrl: string;
+}
+
+export interface CeremonyDetails extends EventLocation {
+  officiant: string;
+  guardian: string;
+  firstWitness: string;
+  secondWitness: string;
+  ceremonyNotes: string;
+}
+
+export type ReceptionServiceKind = "catering" | "decoration" | "mua" | "mc" | "documentation";
+
+export interface ReceptionService {
+  vendorId: string;
+  name: string;
+  contact: string;
+  concept: string;
+  notes: string;
+}
+
+export interface ReceptionDetails extends EventLocation {
+  services: Record<ReceptionServiceKind, ReceptionService>;
+}
+
+export interface WeddingScheduleItem {
+  id: string;
+  eventKind: WeddingEventKind;
+  activity: string;
+  startTime: string;
+  endTime: string;
+  location: string;
+  notes: string;
+}
+
+export interface EventPlan {
+  akad: CeremonyDetails;
+  resepsi: ReceptionDetails;
+  schedule: WeddingScheduleItem[];
+}
+
 export type PreparationStatus = "belum" | "diproses" | "selesai" | "tertunda";
 
 export interface PreparationItem {

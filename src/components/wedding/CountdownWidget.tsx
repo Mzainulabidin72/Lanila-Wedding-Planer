@@ -10,7 +10,22 @@ export function CountdownWidget({ weddingDate }: { weddingDate?: string }) {
   }, [weddingDate]);
 
   if (!now.isSet) {
-    return <p className="text-sm text-ink-soft">Tanggal pernikahan belum diatur.</p>;
+    return (
+      <div className="rounded-lg border border-white/70 bg-white/55 px-4 py-3">
+        <p className="text-xs font-medium uppercase tracking-[0.12em] text-brand">Tanggal pernikahan</p>
+        <p className="mt-1 text-sm text-ink-soft">Belum diatur</p>
+      </div>
+    );
+  }
+
+  if (now.isPast) {
+    return (
+      <div className="rounded-lg border border-white/70 bg-white/55 px-4 py-3">
+        <p className="text-xs font-medium uppercase tracking-[0.12em] text-brand">Hari istimewa</p>
+        <p className="mt-1 text-sm font-semibold text-ink">Acara telah berlangsung</p>
+        <p className="mt-0.5 text-xs text-ink-soft">{formatDate(weddingDate)}</p>
+      </div>
+    );
   }
 
   const units = [

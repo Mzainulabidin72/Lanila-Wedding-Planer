@@ -11,10 +11,10 @@ import {
   summarizeSeserahan,
   validateSeserahanInput,
   type RawSeserahanInput,
-} from "./seserahan";
-import { addSeserahan, createWorkspace, deleteSeserahan, setSeserahanStatus, updateSeserahan } from "./store-actions";
-import { emptyUserData, type UserData } from "./user-storage";
-import type { SeserahanItem } from "./types";
+} from "../seserahan";
+import { addSeserahan, createWorkspace, deleteSeserahan, setSeserahanStatus, updateSeserahan } from "../store-actions";
+import { emptyUserData, type UserData } from "../user-storage";
+import type { SeserahanItem } from "../types";
 
 const U = "11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const ctx = { actorName: "Akun Uji", now: new Date("2026-10-12T03:00:00Z") };

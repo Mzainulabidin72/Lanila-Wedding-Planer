@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { CalendarDays, CheckCircle2, List, Plus, Trash2, Pencil, Clock3 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { Button, Card, CardBody, Badge, Modal, ProgressBar } from "@/components/ui";
@@ -22,6 +23,7 @@ const emptyTask = {
 
 export default function TimelinePage() {
   const { tasks, saveTask, deleteTask, updateTaskStatus } = useStore();
+  const [searchParams] = useSearchParams();
   const [view, setView] = useState<"list" | "calendar">("list");
   const [modal, setModal] = useState(false);
   const [editing, setEditing] = useState<WeddingTask | null>(null);
@@ -29,6 +31,10 @@ export default function TimelinePage() {
   const [error, setError] = useState("");
   const [month, setMonth] = useState(() => new Date());
   const [selectedDate, setSelectedDate] = useState("");
+
+  useEffect(() => {
+    if (searchParams.get("action") === "add") openCreate();
+  }, [searchParams]);
 
   const today = new Date().toISOString().slice(0, 10);
   const counts = {

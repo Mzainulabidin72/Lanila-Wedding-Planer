@@ -4,7 +4,7 @@ import { HTMLAttributes } from "react";
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={clsx("rounded-lg border border-surface-border bg-surface-card shadow-soft", className)}
+      className={clsx("rounded-lg border border-surface-border bg-surface-card shadow-soft transition-shadow hover:shadow-[0_12px_32px_-16px_rgba(41,36,33,0.18)]", className)}
       {...rest}
     />
   );

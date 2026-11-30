@@ -29,7 +29,7 @@ interface NavGroup {
   items: NavItem[];
 }
 
-function groups(workspaceId: string): NavGroup[] {
+export function sidebarGroups(workspaceId: string): NavGroup[] {
   const w = `/w/${workspaceId}`;
   return [
     { label: "Overview", items: [{ href: `${w}/dashboard`, label: "Dashboard", icon: LayoutDashboard }] },
@@ -87,7 +87,7 @@ export function Sidebar({ workspaceId, workspaceName }: { workspaceId: string; w
       </div>
 
       <nav className="flex-1 space-y-5 overflow-y-auto">
-        {groups(workspaceId).map((group) => (
+        {sidebarGroups(workspaceId).map((group) => (
           <div key={group.label}>
             <p className="mb-1.5 px-2 text-xs font-medium text-ink-faint">{group.label}</p>
             <ul className="space-y-0.5">

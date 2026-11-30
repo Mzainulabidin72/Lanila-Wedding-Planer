@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
 import { getDisplayName, useAuth } from "@/lib/auth-context";
 
@@ -25,14 +25,15 @@ export function Topbar({ title }: { title: string }) {
 
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between border-b border-surface-border bg-surface/95 px-5 py-4 backdrop-blur">
-      <h1 className="text-lg font-semibold text-ink">{title}</h1>
+      <h1 className="truncate pr-3 text-base font-semibold text-ink sm:text-lg">{title}</h1>
       <div className="flex items-center gap-3">
-        <div
+        <Link
+          to="settings/account"
           title={displayName}
-          className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-surface-card bg-brand/10 text-xs font-medium text-brand"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-blush-200 bg-blush-50 text-xs font-semibold text-brand"
         >
           {initials(displayName)}
-        </div>
+        </Link>
         <span className="hidden text-sm text-ink-muted sm:inline">{displayName}</span>
         <button
           type="button"

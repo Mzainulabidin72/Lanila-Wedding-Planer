@@ -54,6 +54,7 @@ interface StoreContextValue extends StoreData {
   createWorkspace: (input: actions.NewWorkspaceInput) => WeddingWorkspace | null;
   saveEventPlan: (eventPlan: EventPlan) => boolean;
   updateWorkspaceBudget: (targetBudget: number) => void;
+  updateWeddingInfo: (input: { name: string; weddingDate?: string; weddingType: string; venue?: string }) => boolean;
   updatePreparationStatus: (stageId: string, itemId: string, status: Parameters<typeof actions.updatePreparationStatus>[3]) => void;
   updateTaskStatus: (taskId: string, status: Parameters<typeof actions.updateTaskStatus>[2]) => void;
   recordBudgetPayment: (budgetItemId: string, amount: number) => void;
@@ -215,6 +216,8 @@ export function StoreProvider({ userId, actorName, storage, children }: StorePro
       },
       updateWorkspaceBudget: (targetBudget) =>
         void commit((s) => actions.updateWorkspaceBudget(s, targetBudget, ctx())),
+      updateWeddingInfo: (input) =>
+        persistThenCommit(actions.updateWeddingInfo(stateRef.current, input, ctx())),
       updatePreparationStatus: (stageId, itemId, status) =>
         void commit((s) => actions.updatePreparationStatus(s, stageId, itemId, status, ctx())),
       updateTaskStatus: (taskId, status) => void commit((s) => actions.updateTaskStatus(s, taskId, status, ctx())),

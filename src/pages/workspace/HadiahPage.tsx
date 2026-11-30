@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Gift, Plus, Search, Pencil, Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { Badge, Button, Card, CardBody, Modal } from "@/components/ui";
@@ -10,6 +11,7 @@ const emptyGift = {giftType:"cash" as GiftType,donorName:"",description:"",amoun
 
 export default function HadiahPage(){
   const {gifts=[],saveGift,deleteGift,updateGiftThankYou}=useStore();
+  const [searchParams] = useSearchParams();
   const [modal,setModal]=useState(false);
   const [editing,setEditing]=useState<GiftRecord|null>(null);
   const [form,setForm]=useState(emptyGift);
@@ -18,6 +20,10 @@ export default function HadiahPage(){
   const [typeFilter,setTypeFilter]=useState("Semua");
   const [dateFilter,setDateFilter]=useState("");
   const [sort,setSort]=useState("newest");
+
+  useEffect(() => {
+    if (searchParams.get("action") === "add") openCreate();
+  }, [searchParams]);
 
   const money=gifts.filter(g=>g.giftType==="cash"||g.giftType==="transfer").reduce((sum,g)=>sum+(g.amount??0),0);
   const cash=gifts.filter(g=>g.giftType==="cash").reduce((sum,g)=>sum+(g.amount??0),0);

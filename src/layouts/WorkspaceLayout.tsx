@@ -43,7 +43,7 @@ export default function WorkspaceLayout() {
       <Sidebar workspaceId={workspaceId} workspaceName={workspace.name} />
       <div className="flex min-h-screen flex-1 flex-col pb-16 md:pb-0">
         <Topbar title={title} />
-        <main className="flex-1 p-4 sm:p-6">
+        <main className="flex-1 p-3 sm:p-5 lg:p-6">
           <Suspense fallback={<p className="text-sm text-ink-soft">Memuat…</p>}>
             <Outlet />
           </Suspense>

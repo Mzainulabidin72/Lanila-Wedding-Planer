@@ -21,10 +21,10 @@ export default function DokumenPage() {
       </div>
       <EmptyState
         icon="📄"
-        title="Belum ada dokumen diunggah."
-        description="Unggah PDF, JPG, atau PNG — file hanya dapat diakses oleh akun kamu."
-        actionLabel="+ Unggah Dokumen"
-        onAction={() => {}}
+        title="Belum ada unggahan dokumen."
+        description="Fitur unggah file belum tersedia. Gunakan Peta Persiapan untuk mencatat status checklist dokumen."
+        actionLabel="Buka Peta Persiapan"
+        onAction={() => window.location.assign("../peta-persiapan")}
       />
     </div>
   );

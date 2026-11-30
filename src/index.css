@@ -17,8 +17,24 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid #6366F1;
+  outline: 2px solid #AD6652;
   outline-offset: 2px;
+}
+
+input, select, textarea {
+  @apply rounded-md border border-surface-border bg-white text-ink placeholder:text-ink-faint;
+}
+
+input, select {
+  min-height: 40px;
+}
+
+textarea {
+  min-height: 76px;
+}
+
+input:focus, select:focus, textarea:focus {
+  @apply border-brand outline-none ring-2 ring-brand/10;
 }
 
 /* Custom scrollbar for horizontally-scrolling tables (never let the page itself scroll sideways) */

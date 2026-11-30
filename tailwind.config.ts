@@ -7,9 +7,9 @@ const config: Config = {
       colors: {
         // Lanila brand chrome (from brand guide) — used for nav/logo/focus states
         brand: {
-          DEFAULT: "#6366F1",
-          light: "#8B5CF6",
-          dark: "#0F172A",
+          DEFAULT: "#AD6652",
+          light: "#D98778",
+          dark: "#292421",
         },
         // Lanila brand guide (logo gradient, Wedding Planner coral, dark mode surface)
         lanila: {
@@ -39,7 +39,7 @@ const config: Config = {
           border: "#E7E1DA",
         },
         ink: {
-          DEFAULT: "#241E1C",
+          DEFAULT: "#292421",
           soft: "#5B534E",
           faint: "#9A928C",
         },

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { budgetTotals, formatDate, getCountdown, guestTotals, overallPreparationProgress, daysUntil, upcomingTasks } from "./derive";
+import { budgetTotals, formatDate, getCountdown, guestTotals, overallPreparationProgress, daysUntil, upcomingTasks, preparationCategoryProgress } from "./derive";
 import { getDisplayName } from "./display-name";
+import { emptyEventPlan } from "./events";
 
 describe("data kosong tidak menghasilkan NaN", () => {
   it("tanggal kosong / tidak valid", () => {
@@ -18,6 +19,20 @@ describe("data kosong tidak menghasilkan NaN", () => {
     expect(budgetTotals([])).toEqual({ planned: 0, actual: 0, paid: 0, remaining: 0, utilization: 0 });
     expect(guestTotals([])).toEqual({ total: 0, confirmed: 0, pending: 0, declined: 0 });
     expect(upcomingTasks([], 5)).toEqual([]);
+  });
+
+  it("kategori persiapan tetap tidak berpura-pura selesai saat data kosong", () => {
+    const categories = preparationCategoryProgress({
+      stages: [],
+      tasks: [],
+      budgetItems: [],
+      vendors: [],
+      guests: [],
+      seserahan: [],
+      eventPlan: emptyEventPlan(),
+    });
+    expect(categories).toHaveLength(8);
+    expect(categories.every((category) => category.total === 0 && category.percent === 0)).toBe(true);
   });
 });
 

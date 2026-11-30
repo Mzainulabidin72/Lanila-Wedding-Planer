@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Plus, Pencil, Trash2, Search } from "lucide-react";
 import { useStore, useWorkspace } from "@/lib/store";
 import { Button, Card, CardBody, Badge, Modal, ProgressBar } from "@/components/ui";
@@ -11,6 +12,7 @@ const emptyBudget = { name:"", category:CATEGORIES[0], vendorId:"", plannedAmoun
 export default function BudgetPage() {
   const workspace = useWorkspace();
   const { vendors, budgetItems, saveBudgetItem, deleteBudgetItem, addBudgetPayment, updateWorkspaceBudget } = useStore();
+  const [searchParams] = useSearchParams();
   const [itemModal, setItemModal] = useState(false);
   const [paymentModal, setPaymentModal] = useState(false);
   const [targetModal, setTargetModal] = useState(false);
@@ -24,6 +26,15 @@ export default function BudgetPage() {
   const [statusFilter, setStatusFilter] = useState("Semua");
   const [sort, setSort] = useState("due");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (searchParams.get("action") === "add") {
+      setEditing(null);
+      setForm(emptyBudget);
+      setError("");
+      setItemModal(true);
+    }
+  }, [searchParams]);
 
   const totalTarget = workspace.targetBudget;
   const estimated = budgetItems.reduce((sum, i) => sum + i.plannedAmount, 0);

@@ -81,6 +81,22 @@ export function updateWorkspaceBudget(data: UserData, targetBudget: number, ctx:
   return withActivity({ ...data, workspace }, ctx, "memperbarui budget pernikahan", formatRupiah(workspace.targetBudget));
 }
 
+export function updateWeddingInfo(
+  data: UserData,
+  input: { name: string; weddingDate?: string; weddingType: string; venue?: string },
+  ctx: ActionContext
+): UserData {
+  if (!data.workspace || !input.name.trim()) return data;
+  const workspace: WeddingWorkspace = {
+    ...data.workspace,
+    name: input.name.trim(),
+    weddingDate: input.weddingDate || undefined,
+    weddingType: input.weddingType.trim() || data.workspace.weddingType,
+    venue: input.venue?.trim() || undefined,
+  };
+  return withActivity({ ...data, workspace }, ctx, "memperbarui informasi pernikahan", workspace.name);
+}
+
 export function updatePreparationStatus(
   data: UserData,
   stageId: string,

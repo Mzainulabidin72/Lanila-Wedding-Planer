@@ -19,12 +19,14 @@ import {
   type VendorFilters as Filters,
 } from "@/lib/vendors";
 import { useStore } from "@/lib/store";
+import { useSearchParams } from "react-router-dom";
 import type { Vendor, VendorStatus } from "@/lib/types";
 
 type Notice = null | { type: "success" | "error"; text: string };
 
 export default function VendorPage() {
   const store = useStore();
+  const [searchParams] = useSearchParams();
   const { vendors, addVendor, updateVendor, setVendorStatus, archiveVendor, restoreVendor, deleteVendor, addVendorPayment, deleteVendorPayment } = store;
   const [filters, setFilters] = useState<Filters>(DEFAULT_VENDOR_FILTERS);
   const [form, setForm] = useState<null | { vendor: Vendor | null }>(null);
@@ -38,6 +40,10 @@ export default function VendorPage() {
     const t = setTimeout(() => setNotice(null), 4000);
     return () => clearTimeout(t);
   }, [notice]);
+
+  useEffect(() => {
+    if (searchParams.get("action") === "add") setForm({ vendor: null });
+  }, [searchParams]);
 
   const summary = useMemo(() => summarizeVendors(vendors), [vendors]);
   const visible = useMemo(() => filterAndSortVendors(vendors, filters), [vendors, filters]);

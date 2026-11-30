@@ -1,4 +1,12 @@
-import { BudgetItem, Guest, PreparationStage, WeddingTask } from "./types";
+import {
+  BudgetItem,
+  EventPlan,
+  Guest,
+  PreparationStage,
+  SeserahanItem,
+  Vendor,
+  WeddingTask,
+} from "./types";
 
 export function formatRupiah(value: number): string {
   return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(
@@ -20,6 +28,9 @@ export function getCountdown(weddingDateIso?: string) {
     return { days: 0, hours: 0, minutes: 0, seconds: 0, isPast: false, isSet: false };
   }
   const now = Date.now();
+  if (target < now) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, isPast: true, isSet: true };
+  }
   const diff = Math.max(0, target - now);
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
   const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
@@ -64,6 +75,99 @@ export function upcomingTasks(tasks: WeddingTask[], limit = 5) {
     .filter((t) => t.status !== "completed" && t.deadline)
     .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())
     .slice(0, limit);
+}
+
+export interface PreparationCategoryProgress {
+  name: string;
+  done: number;
+  total: number;
+  percent: number;
+  to: string;
+  status: "not_started" | "in_progress" | "complete";
+}
+
+export function preparationCategoryProgress(input: {
+  stages: PreparationStage[];
+  tasks: WeddingTask[];
+  budgetItems: BudgetItem[];
+  vendors: Vendor[];
+  guests: Guest[];
+  seserahan: SeserahanItem[];
+  eventPlan: EventPlan;
+}): PreparationCategoryProgress[] {
+  const stageItems = (names: string[]) =>
+    input.stages
+      .filter((stage) => names.some((name) => stage.name.toLowerCase().includes(name.toLowerCase())))
+      .flatMap((stage) => stage.items);
+
+  const progress = (name: string, done: number, total: number, to: string): PreparationCategoryProgress => ({
+    name,
+    done,
+    total,
+    percent: total > 0 ? Math.round((done / total) * 100) : 0,
+    to,
+    status: total === 0 ? "not_started" : done === total ? "complete" : done > 0 ? "in_progress" : "not_started",
+  });
+
+  const administration = stageItems(["rt/rw", "kelurahan", "puskesmas", "kua"]);
+  const akadStage = stageItems(["akad"]);
+  const receptionStage = stageItems(["resepsi"]);
+
+  const activeVendors = input.vendors.filter((vendor) => !vendor.archivedAt);
+  const confirmedVendors = activeVendors.filter((vendor) =>
+    ["booked", "dp_paid", "fully_paid"].includes(vendor.status)
+  );
+  const paidBudgets = input.budgetItems.filter(
+    (item) => item.actualAmount > 0 && item.paidAmount >= item.actualAmount
+  );
+  const attendingGuests = input.guests.filter((guest) => guest.rsvp === "hadir");
+  const purchasedSeserahan = input.seserahan.filter((item) => item.status === "dibeli");
+  const completedTasks = input.tasks.filter((task) => task.status === "completed");
+
+  const akadHasData =
+    akadStage.length > 0 ||
+    Boolean(input.eventPlan.akad.date || input.eventPlan.akad.startTime || input.eventPlan.akad.venue);
+  const resepsiHasData =
+    receptionStage.length > 0 ||
+    Boolean(input.eventPlan.resepsi.date || input.eventPlan.resepsi.startTime || input.eventPlan.resepsi.venue);
+  const akadEventDone = [
+    input.eventPlan.akad.date,
+    input.eventPlan.akad.startTime,
+    input.eventPlan.akad.venue,
+  ].filter((value) => value.trim()).length;
+  const resepsiEventDone = [
+    input.eventPlan.resepsi.date,
+    input.eventPlan.resepsi.startTime,
+    input.eventPlan.resepsi.venue,
+  ].filter((value) => value.trim()).length;
+
+  return [
+    progress(
+      "Administrasi",
+      administration.filter((item) => item.status === "selesai").length,
+      administration.length,
+      "../peta-persiapan"
+    ),
+    progress(
+      "Persiapan Akad",
+      akadHasData ? akadStage.filter((item) => item.status === "selesai").length + akadEventDone : 0,
+      akadHasData ? akadStage.length + 3 : 0,
+      "../acara"
+    ),
+    progress(
+      "Persiapan Resepsi",
+      resepsiHasData
+        ? receptionStage.filter((item) => item.status === "selesai").length + resepsiEventDone
+        : 0,
+      resepsiHasData ? receptionStage.length + 3 : 0,
+      "../acara"
+    ),
+    progress("Vendor", confirmedVendors.length, activeVendors.length, "../vendor"),
+    progress("Budget", paidBudgets.length, input.budgetItems.length, "../budget"),
+    progress("Daftar Tamu", attendingGuests.length, input.guests.length, "../tamu"),
+    progress("Seserahan", purchasedSeserahan.length, input.seserahan.length, "../seserahan"),
+    progress("Timeline", completedTasks.length, input.tasks.length, "../timeline"),
+  ];
 }
 
 export function daysUntil(iso?: string): number | null {

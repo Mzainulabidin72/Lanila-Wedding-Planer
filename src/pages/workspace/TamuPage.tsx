@@ -17,6 +17,7 @@ import {
   type GuestFilters as Filters,
 } from "@/lib/guests";
 import { useStore } from "@/lib/store";
+import { useSearchParams } from "react-router-dom";
 import type { Guest, RsvpStatus } from "@/lib/types";
 
 type FormState = null | { guest: Guest | null };
@@ -24,6 +25,7 @@ type Notice = null | { type: "success" | "error"; text: string };
 
 export default function GuestsPage() {
   const { guests, addGuest, updateGuest, deleteGuest, setGuestRsvp } = useStore();
+  const [searchParams] = useSearchParams();
   const [filters, setFilters] = useState<Filters>(DEFAULT_GUEST_FILTERS);
   const [form, setForm] = useState<FormState>(null);
   const [toDelete, setToDelete] = useState<Guest | null>(null);
@@ -35,6 +37,10 @@ export default function GuestsPage() {
     const t = setTimeout(() => setNotice(null), 4000);
     return () => clearTimeout(t);
   }, [notice]);
+
+  useEffect(() => {
+    if (searchParams.get("action") === "add") setForm({ guest: null });
+  }, [searchParams]);
 
   const summary = useMemo(() => summarizeGuests(guests), [guests]);
   const visible = useMemo(() => filterAndSortGuests(guests, filters), [guests, filters]);

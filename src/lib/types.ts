@@ -213,6 +213,7 @@ export interface Guest {
   rsvp: RsvpStatus;
   table?: string;
   giftStatus?: "belum" | "sudah";
+  address?: string;
   notes?: string;
 }
 

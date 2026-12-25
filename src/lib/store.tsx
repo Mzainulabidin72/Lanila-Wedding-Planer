@@ -49,6 +49,10 @@ export type GuestResult =
   | { ok: true; guest: Guest }
   | { ok: false; error: actions.GuestActionError; errors?: GuestErrors };
 
+export type GuestBatchResult =
+  | { ok: true; added: number; updated: number }
+  | { ok: false; error: actions.GuestActionError; errors?: GuestErrors };
+
 interface StoreContextValue extends StoreData {
   /** Membuat proyek pernikahan milik akun ini. Mengembalikan proyek (atau yang sudah ada). */
   createWorkspace: (input: actions.NewWorkspaceInput) => WeddingWorkspace | null;
@@ -77,6 +81,7 @@ interface StoreContextValue extends StoreData {
   updateGuest: (guestId: string, raw: RawGuestInput) => GuestResult;
   deleteGuest: (guestId: string) => GuestResult;
   setGuestRsvp: (guestId: string, rsvp: RsvpStatus) => GuestResult;
+  importGuests: (entries: actions.GuestImportEntry[]) => GuestBatchResult;
 
   // --- seserahan: tulis dulu ke penyimpanan, baru ubah state; sukses hanya jika tersimpan ---
   addSeserahan: (raw: RawSeserahanInput) => ItemResult;
@@ -168,6 +173,16 @@ export function StoreProvider({ userId, actorName, storage, children }: StorePro
     [store, userId]
   );
 
+  const runGuestBatch = useCallback(
+    (entries: actions.GuestImportEntry[]): GuestBatchResult => {
+      const result = actions.importGuests(stateRef.current, entries, { actorName });
+      if (!result.ok) return result;
+      if (!persistThenCommit(result.data)) return { ok: false, error: "storage" };
+      return { ok: true, added: result.added, updated: result.updated };
+    },
+    [actorName, persistThenCommit]
+  );
+
   const run = useCallback(
     (compute: (current: UserData) => actions.GuestActionResult): GuestResult => {
       const result = compute(stateRef.current);
@@ -243,6 +258,7 @@ export function StoreProvider({ userId, actorName, storage, children }: StorePro
       updateGuest: (guestId, raw) => run((s) => actions.updateGuest(s, guestId, raw, ctx())),
       deleteGuest: (guestId) => run((s) => actions.deleteGuest(s, guestId, ctx())),
       setGuestRsvp: (guestId, rsvp) => run((s) => actions.setGuestRsvp(s, guestId, rsvp, ctx())),
+      importGuests: runGuestBatch,
 
       addSeserahan: (raw) => runItem((s) => actions.addSeserahan(s, raw, ctx())),
       updateSeserahan: (itemId, raw) => runItem((s) => actions.updateSeserahan(s, itemId, raw, ctx())),
@@ -275,7 +291,7 @@ export function StoreProvider({ userId, actorName, storage, children }: StorePro
       },
       getLegacyBackup: () => legacy.buildBackupFile(store),
     };
-  }, [state, userId, actorName, commit, persistThenCommit, run, runItem, runVendor, store, legacyEntries]);
+  }, [state, userId, actorName, commit, persistThenCommit, run, runGuestBatch, runItem, runVendor, store, legacyEntries]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

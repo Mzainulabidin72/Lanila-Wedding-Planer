@@ -40,7 +40,7 @@ backend exists.
 | Timeline | `/w/[id]/timeline` | Kanban-style task board by status |
 | Budget | `/w/[id]/budget` | Grouped by category, per-item payment recording |
 | Vendor | `/w/[id]/vendor` | Card grid with status control |
-| Daftar Tamu | `/w/[id]/tamu` | RSVP stats + table |
+| Daftar Tamu | `/w/[id]/tamu` | RSVP stats, flexible XLS/XLSX/CSV import, and XLSX/CSV export |
 | Seserahan | `/w/[id]/seserahan` | Checklist with computed planned/actual/remaining |
 | Hadiah Diterima | `/w/[id]/hadiah` | Empty by default (privacy-sensitive; no seeded data) |
 | Akad & Resepsi | `/w/[id]/acara` | Static event detail view |

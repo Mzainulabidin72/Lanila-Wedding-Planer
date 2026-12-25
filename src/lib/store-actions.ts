@@ -4,7 +4,7 @@
  */
 
 import { formatRupiah } from "./derive";
-import { validateGuestInput, type GuestActionError, type GuestErrors, type RawGuestInput } from "./guests";
+import { normalizeName, validateGuestInput, type GuestActionError, type GuestErrors, type RawGuestInput } from "./guests";
 import { validateSeserahanInput, type ItemActionError, type RawSeserahanInput, type SeserahanErrors } from "./seserahan";
 import { buildStarterStages } from "./templates";
 import {
@@ -401,6 +401,73 @@ export type { GuestActionError };
 export type GuestActionResult =
   | { ok: true; data: UserData; guest: Guest }
   | { ok: false; error: GuestActionError; errors?: GuestErrors };
+
+export interface GuestImportEntry {
+  raw: RawGuestInput;
+  updateId?: string;
+}
+
+export type GuestImportActionResult =
+  | { ok: true; data: UserData; added: number; updated: number }
+  | { ok: false; error: GuestActionError; errors?: GuestErrors };
+
+/** Validates and applies the whole import as one data snapshot, so a bad row cannot partially import. */
+export function importGuests(data: UserData, entries: GuestImportEntry[], ctx: ActionContext): GuestImportActionResult {
+  if (!data.workspace) return { ok: false, error: "no-workspace" };
+  if (entries.length === 0) return { ok: false, error: "validation" };
+
+  const updatedIds = new Set<string>();
+  const existingByName = new Map<string, string[]>();
+  const existingById = new Map(data.guests.map((guest) => [guest.id, guest]));
+  for (const guest of data.guests) {
+    const name = normalizeName(guest.name);
+    const sameName = existingByName.get(name);
+    if (sameName) sameName.push(guest.id);
+    else existingByName.set(name, [guest.id]);
+  }
+  const values: { current?: Guest; value: NonNullable<ReturnType<typeof validateGuestInput>["value"]> }[] = [];
+  for (const entry of entries) {
+    const current = entry.updateId ? existingById.get(entry.updateId) : undefined;
+    if (entry.updateId && (!current || current.workspaceId !== data.workspace.id || updatedIds.has(entry.updateId))) {
+      return { ok: false, error: "not-found" };
+    }
+    if (entry.updateId) updatedIds.add(entry.updateId);
+    const validation = validateGuestInput(entry.raw, []);
+    if (!validation.value) return { ok: false, error: "validation", errors: validation.errors };
+    if (current) {
+      const sameNameIds = existingByName.get(normalizeName(validation.value.name)) ?? [];
+      if (sameNameIds.length > 1 || sameNameIds[0] !== undefined && sameNameIds[0] !== current.id) {
+        return { ok: false, error: "validation", errors: { name: "Nama ini sudah ada di daftar. Tambahkan nama belakang atau keterangan agar berbeda." } };
+      }
+    }
+    values.push({ current, value: validation.value });
+  }
+
+  const updatedGuests = new Map<string, Guest>();
+  const addedGuests: Guest[] = [];
+  let next = data;
+  let added = 0;
+  let updated = 0;
+  for (const { current, value } of values) {
+    if (current) {
+      const guest: Guest = { ...current, ...value };
+      updatedGuests.set(guest.id, guest);
+      next = withActivity(next, ctx, "mengubah data tamu", guest.name);
+      updated += 1;
+    } else {
+      const guest: Guest = { id: newId("g"), workspaceId: data.workspace.id, ...value };
+      addedGuests.push(guest);
+      next = withActivity(next, ctx, "mengimpor tamu", guest.name);
+      added += 1;
+    }
+  }
+  return {
+    ok: true,
+    data: { ...next, guests: [...data.guests.map((guest) => updatedGuests.get(guest.id) ?? guest), ...addedGuests] },
+    added,
+    updated,
+  };
+}
 
 export function addGuest(data: UserData, raw: RawGuestInput, ctx: ActionContext): GuestActionResult {
   if (!data.workspace) return { ok: false, error: "no-workspace" };

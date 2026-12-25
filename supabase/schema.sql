@@ -163,6 +163,7 @@ create table guests (
   category text,
   relationship text,
   phone text,
+  address text,
   pax int not null default 1,
   rsvp rsvp_status not null default 'belum',
   table_number text,

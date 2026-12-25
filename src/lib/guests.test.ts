@@ -10,13 +10,13 @@ import {
   validateGuestInput,
   type RawGuestInput,
 } from "./guests";
-import { addGuest, createWorkspace, deleteGuest, setGuestRsvp, updateGuest } from "./store-actions";
+import { addGuest, createWorkspace, deleteGuest, importGuests, setGuestRsvp, updateGuest } from "./store-actions";
 import { emptyUserData, type UserData } from "./user-storage";
 import type { Guest } from "./types";
 
 const U = "11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const ctx = { actorName: "Akun Uji", now: new Date("2026-10-12T03:00:00Z") };
-const raw = (over: Partial<RawGuestInput> = {}): RawGuestInput => ({ name: "Budi Santoso", category: "Teman", pax: "2", phone: "", rsvp: "belum", notes: "", ...over });
+const raw = (over: Partial<RawGuestInput> = {}): RawGuestInput => ({ name: "Budi Santoso", category: "Teman", pax: "2", phone: "", rsvp: "belum", address: "", notes: "", ...over });
 const g = (id: string, name: string, rsvp: Guest["rsvp"], pax: number, category = "Teman"): Guest => ({ id, workspaceId: "w", name, category, pax, rsvp });
 
 const SAMPLE: Guest[] = [
@@ -34,7 +34,7 @@ describe("validasi form tamu", () => {
   it("input valid dibersihkan: spasi dirapikan, pax jadi angka, kolom opsional kosong menjadi undefined", () => {
     const { errors, value } = validateGuestInput(raw({ name: "  Budi   Santoso ", pax: " 3 " }), []);
     expect(errors).toEqual({});
-    expect(value).toEqual({ name: "Budi Santoso", category: "Teman", pax: 3, phone: undefined, rsvp: "belum", notes: undefined });
+    expect(value).toEqual({ name: "Budi Santoso", category: "Teman", pax: 3, phone: undefined, rsvp: "belum", address: undefined, notes: undefined });
   });
 
   it("nama wajib dan dibatasi panjangnya", () => {
@@ -177,7 +177,7 @@ describe("tambah, ubah, hapus tamu (aksi murni)", () => {
     const r = updateGuest(d, added.guest.id, raw({ name: "Rina Putri", pax: "5", phone: "", notes: "", rsvp: "hadir" }), ctx);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.guest).toEqual({ id: added.guest.id, workspaceId: d.workspace?.id, name: "Rina Putri", category: "Teman", pax: 5, phone: undefined, rsvp: "hadir", notes: undefined, relationship: "Sepupu", table: "A1", giftStatus: "sudah" });
+    expect(r.guest).toEqual({ id: added.guest.id, workspaceId: d.workspace?.id, name: "Rina Putri", category: "Teman", pax: 5, phone: undefined, rsvp: "hadir", address: undefined, notes: undefined, relationship: "Sepupu", table: "A1", giftStatus: "sudah" });
     expect(r.data.guests).toHaveLength(1);
   });
 
@@ -213,5 +213,44 @@ describe("tambah, ubah, hapus tamu (aksi murni)", () => {
     expect(r.ok && r.data.guests[0].rsvp).toBe("hadir");
     expect(r.ok && r.data.guests[0].name).toBe("Rina");
     expect(setGuestRsvp(added.data, "nope", "hadir", ctx)).toEqual({ ok: false, error: "not-found" });
+  });
+
+  it("mengimpor beberapa tamu secara atomik ke workspace aktif dan mengizinkan duplikat sebagai pilihan pengguna", () => {
+    const d = withWorkspace();
+    const result = importGuests(d, [
+      { raw: raw({ name: "Nia", pax: "2", address: "Jl. Mawar 1" }) },
+      { raw: raw({ name: "Nia", pax: "3" }) },
+    ], ctx);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.added).toBe(2);
+    expect(result.data.guests.map((guest) => guest.workspaceId)).toEqual([d.workspace?.id, d.workspace?.id]);
+    expect(result.data.guests[0].address).toBe("Jl. Mawar 1");
+    expect(d.guests).toHaveLength(0);
+  });
+
+  it("impor gagal tanpa perubahan jika satu baris tidak valid dan update mempertahankan data tambahan", () => {
+    const d = withWorkspace();
+    const existing = addGuest(d, raw({ name: "Lia", phone: "081234567890" }), ctx);
+    if (!existing.ok) throw new Error("harus ok");
+    const extended = {
+      ...existing.data,
+      guests: existing.data.guests.map((guest) => ({ ...guest, relationship: "Sepupu", table: "A1" })),
+    };
+    const invalid = importGuests(extended, [
+      { raw: raw({ name: "Tamu Baru" }) },
+      { raw: raw({ name: "", pax: "2" }) },
+    ], ctx);
+    expect(invalid).toEqual({ ok: false, error: "validation", errors: { name: "Isi nama tamu." } });
+    expect(extended.guests).toHaveLength(1);
+
+    const updated = importGuests(extended, [
+      { raw: raw({ name: "Lia Putri", pax: "4", phone: "081234567890", rsvp: "hadir" }), updateId: existing.guest.id },
+    ], ctx);
+    expect(updated.ok).toBe(true);
+    if (updated.ok) {
+      expect(updated.updated).toBe(1);
+      expect(updated.data.guests[0]).toMatchObject({ name: "Lia Putri", table: "A1", relationship: "Sepupu", workspaceId: extended.workspace?.id });
+    }
   });
 });

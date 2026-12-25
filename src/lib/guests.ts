@@ -16,7 +16,7 @@ export const RSVP_LABEL: Record<RsvpStatus, string> = {
 
 export const GUEST_CATEGORIES = ["Keluarga", "Teman", "Rekan Kerja", "Tetangga", "Lainnya"];
 
-export const GUEST_LIMITS = { name: 100, category: 40, notes: 300, paxMax: 50 } as const;
+export const GUEST_LIMITS = { name: 100, category: 40, address: 300, notes: 300, paxMax: 50 } as const;
 
 /** Isi form apa adanya (semua teks); divalidasi lalu dibersihkan oleh validateGuestInput. */
 export interface RawGuestInput {
@@ -25,6 +25,7 @@ export interface RawGuestInput {
   pax: string | number;
   phone: string;
   rsvp: string;
+  address: string;
   notes: string;
 }
 
@@ -35,10 +36,11 @@ export interface GuestInput {
   pax: number;
   phone?: string;
   rsvp: RsvpStatus;
+  address?: string;
   notes?: string;
 }
 
-export type GuestField = "name" | "category" | "pax" | "phone" | "rsvp" | "notes";
+export type GuestField = "name" | "category" | "pax" | "phone" | "rsvp" | "address" | "notes";
 export type GuestErrors = Partial<Record<GuestField, string>>;
 
 export function normalizeName(name: string): string {
@@ -80,6 +82,9 @@ export function validateGuestInput(
 
   if (!RSVP_STATUSES.includes(raw.rsvp as RsvpStatus)) errors.rsvp = "Pilih status konfirmasi.";
 
+  const address = raw.address.trim();
+  if (address.length > GUEST_LIMITS.address) errors.address = `Alamat maksimal ${GUEST_LIMITS.address} karakter.`;
+
   const notes = raw.notes.trim();
   if (notes.length > GUEST_LIMITS.notes) errors.notes = `Catatan maksimal ${GUEST_LIMITS.notes} karakter.`;
 
@@ -92,6 +97,7 @@ export function validateGuestInput(
       pax,
       phone: phone || undefined,
       rsvp: raw.rsvp as RsvpStatus,
+      address: address || undefined,
       notes: notes || undefined,
     },
   };

@@ -158,12 +158,15 @@ create table if not exists public.wp_guests (
   rsvp        text not null default 'belum' check (rsvp in ('belum','hadir','tidak_hadir')),
   table_label text,
   gift_status text check (gift_status in ('belum','sudah')),
+  address     text,
   notes       text,
   created_at  timestamptz not null default now(),
   unique (id, user_id),
   constraint wp_guests_project_fk foreign key (project_id, user_id)
     references public.wp_projects (id, user_id) on delete cascade
 );
+
+alter table public.wp_guests add column if not exists address text;
 
 -- ------------------------------------------------------------------ wp_seserahan_items
 create table if not exists public.wp_seserahan_items (

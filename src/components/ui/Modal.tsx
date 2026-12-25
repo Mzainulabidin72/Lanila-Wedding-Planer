@@ -6,7 +6,7 @@ interface Props {
   onClose: () => void;
   title: string;
   children: ReactNode;
-  size?: "md" | "lg";
+  size?: "md" | "lg" | "xl";
 }
 
 const FOCUSABLE = 'a[href], button, textarea, input, select, [tabindex]:not([tabindex="-1"])';
@@ -83,7 +83,7 @@ export function Modal({ open, onClose, title, children, size = "md" }: Props) {
         aria-labelledby={titleId}
         tabIndex={-1}
         className={`max-h-[90vh] w-full overflow-y-auto rounded-lg bg-white p-5 shadow-soft focus:outline-none ${
-          size === "lg" ? "max-w-lg" : "max-w-md"
+          size === "xl" ? "max-w-5xl" : size === "lg" ? "max-w-lg" : "max-w-md"
         }`}
       >
         <div className="mb-4 flex items-center justify-between">

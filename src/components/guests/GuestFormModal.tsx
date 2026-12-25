@@ -56,6 +56,7 @@ export function GuestFormModal({ guest, existing, onClose, onSubmit }: Props) {
     pax: guest?.pax ?? 1,
     phone: guest?.phone ?? "",
     rsvp: guest?.rsvp ?? "belum",
+    address: guest?.address ?? "",
     notes: guest?.notes ?? "",
   });
   const [errors, setErrors] = useState<GuestErrors>({});
@@ -73,7 +74,7 @@ export function GuestFormModal({ guest, existing, onClose, onSubmit }: Props) {
   const categories = guestCategories(existing.concat(guest ? [guest] : []));
 
   function focusFirstError(errs: GuestErrors) {
-    const first = (["name", "category", "pax", "phone", "rsvp", "notes"] as GuestField[]).find((f) => errs[f]);
+    const first = (["name", "category", "pax", "phone", "rsvp", "address", "notes"] as GuestField[]).find((f) => errs[f]);
     if (first) requestAnimationFrame(() => document.getElementById(id(first))?.focus());
   }
 
@@ -141,6 +142,10 @@ export function GuestFormModal({ guest, existing, onClose, onSubmit }: Props) {
             </select>
           </Field>
         </div>
+
+        <Field id={id("address")} label="Alamat" optional error={errors.address}>
+          <textarea id={id("address")} rows={2} maxLength={GUEST_LIMITS.address} value={values.address} onChange={(e) => set({ address: e.target.value })} className={`${CONTROL} ${border("address")}`} {...aria("address")} />
+        </Field>
 
         <Field id={id("notes")} label="Catatan" optional error={errors.notes} hint={`${values.notes.length}/${GUEST_LIMITS.notes} karakter`}>
           <textarea id={id("notes")} rows={2} value={values.notes} onChange={(e) => set({ notes: e.target.value })} className={`${CONTROL} ${border("notes")}`} {...aria("notes")} />

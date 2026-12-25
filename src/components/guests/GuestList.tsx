@@ -75,6 +75,7 @@ export function GuestList({ guests, onEdit, onDelete, onRsvpChange }: ListProps)
               <tr key={g.id} className="border-b border-surface-border last:border-0">
                 <td className="max-w-[260px] px-4 py-3">
                   <p className="truncate font-medium text-ink">{g.name}</p>
+                  {g.address ? <p className="mt-0.5 truncate text-xs text-ink-soft" title={g.address}>Alamat: {g.address}</p> : null}
                   {g.notes ? <p className="mt-0.5 truncate text-xs text-ink-soft" title={g.notes}>{g.notes}</p> : null}
                 </td>
                 <td className="px-3 py-3 text-ink-soft">{g.category}</td>
@@ -112,6 +113,7 @@ export function GuestList({ guests, onEdit, onDelete, onRsvpChange }: ListProps)
                 <Phone size={13} aria-hidden="true" /> {g.phone}
               </p>
             ) : null}
+            {g.address ? <p className="text-xs text-ink-soft">Alamat: {g.address}</p> : null}
             {g.notes ? <p className="text-xs text-ink-soft">{g.notes}</p> : null}
             <RsvpSelect guest={g} onChange={onRsvpChange} />
           </li>

@@ -114,6 +114,25 @@ export function updatePreparationStatus(
   return withActivity({ ...data, stages }, ctx, status === "selesai" ? "menyelesaikan" : "memperbarui status", item.title);
 }
 
+export function updatePreparationNotes(
+  data: UserData,
+  stageId: string,
+  itemId: string,
+  notes: string,
+  ctx: ActionContext
+): UserData {
+  const item = data.stages.find((stage) => stage.id === stageId)?.items.find((entry) => entry.id === itemId);
+  if (!item) return data;
+  const value = notes.trim() || undefined;
+  if (item.notes === value) return data;
+  const stages = data.stages.map((stage) =>
+    stage.id !== stageId
+      ? stage
+      : { ...stage, items: stage.items.map((entry) => (entry.id === itemId ? { ...entry, notes: value } : entry)) }
+  );
+  return withActivity({ ...data, stages }, ctx, "memperbarui catatan persiapan", item.title);
+}
+
 export function updateTaskStatus(data: UserData, taskId: string, status: WeddingTask["status"], ctx: ActionContext): UserData {
   const task = data.tasks.find((t) => t.id === taskId);
   if (!task) return data;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createWorkspace, recordBudgetPayment, updateGuestRsvp, updatePreparationStatus, updateSeserahanStatus, updateTaskStatus, updateVendorStatus } from "./store-actions";
+import { createWorkspace, recordBudgetPayment, updateGuestRsvp, updatePreparationNotes, updatePreparationStatus, updateSeserahanStatus, updateTaskStatus, updateVendorStatus } from "./store-actions";
 import { emptyUserData, type UserData } from "./user-storage";
 
 const U = "11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -51,9 +51,17 @@ describe("pembaruan data", () => {
     expect(d.activityLog[0].action).toBe("menyelesaikan");
   });
 
+  it("catatan persiapan tersimpan pada item dan catatan kosong dihapus", () => {
+    const saved = updatePreparationNotes(base(), "st_rtrw", "i1", "  Bawa fotokopi KTP  ", ctx);
+    expect(saved.stages[0].items[0].notes).toBe("Bawa fotokopi KTP");
+    const cleared = updatePreparationNotes(saved, "st_rtrw", "i1", " ", ctx);
+    expect(cleared.stages[0].items[0].notes).toBeUndefined();
+  });
+
   it("id tidak dikenal tidak mengubah apa pun dan tidak membuat aktivitas palsu", () => {
     const d = base();
     expect(updatePreparationStatus(d, "x", "y", "selesai", ctx)).toBe(d);
+    expect(updatePreparationNotes(d, "x", "y", "catatan", ctx)).toBe(d);
     expect(updateTaskStatus(d, "nope", "completed", ctx)).toBe(d);
     expect(updateVendorStatus(d, "nope", "booked", ctx)).toBe(d);
     expect(updateGuestRsvp(d, "nope", "hadir", ctx)).toBe(d);

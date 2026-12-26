@@ -47,6 +47,26 @@ input:focus, select:focus, textarea:focus {
   animation: onboardingStepEnter 320ms ease-out;
 }
 
+.journey-map {
+  background-color: #f7f1e6;
+  background-image:
+    radial-gradient(ellipse at 18% 24%, rgba(255, 255, 255, 0.72), transparent 38%),
+    radial-gradient(ellipse at 82% 74%, rgba(226, 211, 188, 0.25), transparent 42%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(214, 196, 167, 0.1));
+}
+
+.journey-route-base {
+  animation: journey-route-draw 1.4s ease-out both;
+}
+
+.journey-route-complete {
+  animation: journey-route-draw 700ms ease-out both;
+}
+
+.journey-current {
+  animation: journey-checkpoint-pulse 2.8s ease-in-out infinite;
+}
+
 @keyframes onboardingEnter {
   from {
     opacity: 0;
@@ -55,6 +75,24 @@ input:focus, select:focus, textarea:focus {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes journey-route-draw {
+  from {
+    stroke-dasharray: 0 2200;
+  }
+  to {
+    stroke-dasharray: 2200 0;
+  }
+}
+
+@keyframes journey-checkpoint-pulse {
+  0%, 100% {
+    box-shadow: 0 4px 14px rgba(70, 54, 34, 0.12), 0 0 0 0 rgba(173, 102, 82, 0.16);
+  }
+  50% {
+    box-shadow: 0 4px 14px rgba(70, 54, 34, 0.12), 0 0 0 7px rgba(173, 102, 82, 0);
   }
 }
 
@@ -71,7 +109,10 @@ input:focus, select:focus, textarea:focus {
 
 @media (prefers-reduced-motion: reduce) {
   .step-enter,
-  [class*="animate-[onboardingEnter"] {
+  [class*="animate-[onboardingEnter"],
+  .journey-route-base,
+  .journey-route-complete,
+  .journey-current {
     animation: none;
   }
 }

@@ -15,6 +15,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import * as actions from "./store-actions";
 import * as legacy from "./legacy-data";
+import { syncAchievementUnlocks } from "./achievements";
 import {
   emptyUserData,
   getBrowserStorage,
@@ -125,7 +126,7 @@ interface StoreProviderProps {
 
 export function StoreProvider({ userId, actorName, storage, children }: StoreProviderProps) {
   const store = storage === undefined ? getBrowserStorage() : storage;
-  const [state, setState] = useState<UserData>(() => loadUserData(store, userId));
+  const [state, setState] = useState<UserData>(() => syncAchievementUnlocks(loadUserData(store, userId)));
   const stateRef = useRef(state);
   const [legacyEntries, setLegacyEntries] = useState<legacy.LegacySummary[]>(() => legacy.scanLegacy(store, userId));
 
@@ -155,7 +156,7 @@ export function StoreProvider({ userId, actorName, storage, children }: StorePro
 
   // Semua perubahan lewat sini: dihitung dari state terbaru (anti lost-update / klik ganda).
   const commit = useCallback((fn: (current: UserData) => UserData) => {
-    const next = fn(stateRef.current);
+    const next = syncAchievementUnlocks(fn(stateRef.current));
     if (next !== stateRef.current) {
       stateRef.current = next;
       setState(next);
@@ -166,9 +167,10 @@ export function StoreProvider({ userId, actorName, storage, children }: StorePro
   // Operasi yang hasilnya dilaporkan ke pengguna: simpan DULU, ubah state HANYA jika penyimpanan berhasil.
   const persistThenCommit = useCallback(
     (next: UserData): boolean => {
-      if (!saveUserData(store, userId, next)) return false; // gagal: state memori TIDAK berubah
-      stateRef.current = next;
-      setState(next);
+      const synced = syncAchievementUnlocks(next);
+      if (!saveUserData(store, userId, synced)) return false; // gagal: state memori TIDAK berubah
+      stateRef.current = synced;
+      setState(synced);
       return true;
     },
     [store, userId]

@@ -58,6 +58,19 @@ describe("penyimpanan per akun", () => {
     expect(loadUserData(st, B).eventPlan.akad.venue).toBe("");
   });
 
+  it("riwayat pencapaian tersimpan per akun dan tetap tersedia setelah dimuat ulang", () => {
+    const st = createMemoryStorage();
+    const data = project(A, "Proyek Alpha");
+    const unlock = {
+      achievementId: "first-step-completed" as const,
+      workspaceId: data.workspace!.id,
+      unlockedAt: "2026-10-12T03:00:00.000Z",
+    };
+    saveUserData(st, A, { ...data, achievementUnlocks: [unlock] });
+    expect(loadUserData(st, A).achievementUnlocks).toEqual([unlock]);
+    expect(loadUserData(st, B).achievementUnlocks).toEqual([]);
+  });
+
   it("data akun lama mendapat event plan kosong saat dibaca", () => {
     const st = createMemoryStorage();
     const { eventPlan: _eventPlan, ...legacyData } = project(A, "Proyek Lama");

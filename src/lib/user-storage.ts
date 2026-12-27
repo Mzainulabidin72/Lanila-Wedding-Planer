@@ -21,6 +21,7 @@ import type {
   PreparationStage,
   SeserahanItem,
   Vendor,
+  WeddingAchievementUnlock,
   WeddingTask,
   WeddingWorkspace,
 } from "./types";
@@ -41,6 +42,7 @@ export interface UserData {
   seserahan: SeserahanItem[];
   gifts?: GiftRecord[];
   activityLog: ActivityLogEntry[];
+  achievementUnlocks?: WeddingAchievementUnlock[];
 }
 
 export interface StorageLike {
@@ -94,6 +96,7 @@ const ARRAY_FIELDS = [
   "seserahan",
   "gifts",
   "activityLog",
+  "achievementUnlocks",
 ] as const;
 
 export function storageKey(userId: string): string {
@@ -114,6 +117,7 @@ export function emptyUserData(): UserData {
     seserahan: [],
     gifts: [],
     activityLog: [],
+    achievementUnlocks: [],
   };
 }
 
@@ -125,10 +129,34 @@ export function parseUserData(raw: string | null, userId: string): UserData | nu
     if (!data || typeof data !== "object" || data.version !== STORAGE_VERSION) return null;
     for (const field of ARRAY_FIELDS) {
       if (!Array.isArray(data[field])) {
-        if (field === "budgetPayments" || field === "gifts") (data as Record<string, unknown>)[field] = [];
+        if (field === "budgetPayments" || field === "gifts" || field === "achievementUnlocks") {
+          (data as Record<string, unknown>)[field] = [];
+        }
         else return null;
       }
     }
+    const validAchievementIds = new Set([
+      "first-step-completed",
+      "administrative-journey",
+      "ready-for-the-big-day",
+      "the-perfect-journey",
+    ]);
+    const validUnlocks = (data.achievementUnlocks ?? []).filter(
+      (unlock): unlock is WeddingAchievementUnlock =>
+        Boolean(
+          unlock &&
+            validAchievementIds.has(unlock.achievementId) &&
+            typeof unlock.workspaceId === "string" &&
+            typeof unlock.unlockedAt === "string" &&
+            !Number.isNaN(Date.parse(unlock.unlockedAt))
+        )
+    );
+    const uniqueUnlocks = new Map<string, WeddingAchievementUnlock>();
+    for (const unlock of validUnlocks) {
+      const key = `${unlock.workspaceId}:${unlock.achievementId}`;
+      if (!uniqueUnlocks.has(key)) uniqueUnlocks.set(key, unlock);
+    }
+    data.achievementUnlocks = [...uniqueUnlocks.values()];
     if (data.workspace != null) {
       if (typeof data.workspace !== "object" || data.workspace.ownerId !== userId) return null;
     }

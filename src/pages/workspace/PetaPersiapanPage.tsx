@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertCircle,
@@ -7,10 +7,13 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
+  FileText,
+  Flower2,
   Heart,
   HeartPulse,
   Home,
   Landmark,
+  LockKeyhole,
   Map,
   MapPin,
   Minus,
@@ -18,10 +21,16 @@ import {
   RotateCcw,
   Sparkles,
 } from "lucide-react";
-import type { PreparationStage, PreparationStatus } from "@/lib/types";
+import type { PreparationStage, PreparationStatus, WeddingAchievementId, WeddingAchievementUnlock } from "@/lib/types";
 import { useStore, useWorkspace } from "@/lib/store";
 import { formatDate, overallPreparationProgress, stageProgress } from "@/lib/derive";
 import { Card, CardBody, Modal, Button, ProgressBar } from "@/components/ui";
+import {
+  isAchievementCurrentlyComplete,
+  stagesForAchievement,
+  WEDDING_ACHIEVEMENTS,
+} from "@/lib/achievements";
+import type { WeddingAchievement } from "@/lib/achievements";
 
 type CheckpointState = "not_started" | "in_progress" | "complete" | "attention";
 
@@ -82,6 +91,83 @@ function pointForStage(index: number, count: number) {
   const x = 90 + (820 * index) / Math.max(count - 1, 1);
   const heights = [380, 205, 365, 180, 355, 125];
   return { x, y: heights[index % heights.length] };
+}
+
+function AchievementIllustration({ id }: { id: WeddingAchievementId }) {
+  if (id === "first-step-completed") {
+    return (
+      <span className="achievement-illustration achievement-illustration-home" aria-hidden="true">
+        <Home size={27} strokeWidth={1.5} />
+        <MapPin className="achievement-illustration-accent" size={14} />
+      </span>
+    );
+  }
+  if (id === "administrative-journey") {
+    return (
+      <span className="achievement-illustration achievement-illustration-document" aria-hidden="true">
+        <FileText size={27} strokeWidth={1.5} />
+        <Flower2 className="achievement-illustration-accent" size={14} />
+      </span>
+    );
+  }
+  if (id === "ready-for-the-big-day") {
+    return (
+      <span className="achievement-illustration achievement-illustration-rings" aria-hidden="true">
+        <svg viewBox="0 0 52 40" className="h-10 w-12" fill="none">
+          <circle cx="21" cy="23" r="11" stroke="currentColor" strokeWidth="2.5" />
+          <circle cx="31" cy="23" r="11" stroke="#AD6652" strokeWidth="2.5" />
+          <path d="M25 7c1.6-3 4.1-3 5.2-.8 1.2-2.2 3.7-2.2 5.2.8-2.2 2.5-4.8 3.5-5.2 3.5S27.2 9.5 25 7Z" fill="#91A18A" />
+        </svg>
+        <Flower2 className="achievement-illustration-accent" size={14} />
+      </span>
+    );
+  }
+  return (
+    <span className="achievement-illustration achievement-illustration-chest" aria-hidden="true">
+      <svg viewBox="0 0 48 42" className="h-10 w-12" fill="none">
+        <path d="M8 18V13a16 16 0 0 1 32 0v5" stroke="currentColor" strokeWidth="2.5" />
+        <rect x="5" y="17" width="38" height="20" rx="3" fill="#D4B778" stroke="currentColor" strokeWidth="2" />
+        <path d="M5 23h38M19 23v14m10-14v14" stroke="#A9874E" strokeWidth="2" />
+        <path d="M20 15h8l-4 5-4-5Z" fill="#AD6652" />
+        <path d="M21 13a3 3 0 1 1 6 0c0 1.7-3 4-3 4s-3-2.3-3-4Z" fill="#FFF9EC" />
+      </svg>
+      <Sparkles className="achievement-illustration-accent" size={14} />
+    </span>
+  );
+}
+
+function AchievementSeal({
+  achievement,
+  unlocked,
+  small = false,
+  newlyUnlocked = false,
+}: {
+  achievement: WeddingAchievement;
+  unlocked: boolean;
+  small?: boolean;
+  newlyUnlocked?: boolean;
+}) {
+  return (
+    <span
+      className={`achievement-seal ${unlocked ? "achievement-seal-unlocked" : "achievement-seal-locked"} ${small ? "achievement-seal-small" : ""} ${newlyUnlocked ? "achievement-stamp-reveal" : ""}`}
+    >
+      <span className="achievement-seal-inner">
+        {unlocked ? <AchievementIllustration id={achievement.id} /> : <LockKeyhole size={small ? 15 : 21} strokeWidth={1.5} aria-hidden="true" />}
+      </span>
+      {unlocked ? <span className="achievement-seal-check"><Check size={small ? 8 : 10} strokeWidth={3} aria-hidden="true" /></span> : null}
+    </span>
+  );
+}
+
+function achievementAnchor(id: WeddingAchievementId, stages: PreparationStage[]): number {
+  const name = (stage: PreparationStage) => stage.name.toLowerCase();
+  if (id === "first-step-completed") return stages.findIndex((stage) => /rt\s*\/\s*rw|rt-rw/i.test(stage.name));
+  if (id === "administrative-journey") return stages.findIndex((stage) => name(stage).includes("kua"));
+  if (id === "ready-for-the-big-day") {
+    const akad = stages.findIndex((stage) => name(stage).includes("akad"));
+    return akad >= 0 ? akad : stages.findIndex((stage) => name(stage).includes("resepsi"));
+  }
+  return stages.length - 1;
 }
 
 function routePath(from: { x: number; y: number }, to: { x: number; y: number }) {
@@ -145,13 +231,21 @@ function NoteEditor({
 }
 
 export default function PetaPersiapanPage() {
-  const { stages, updatePreparationStatus, updatePreparationNotes } = useStore();
+  const { stages, achievementUnlocks = [], updatePreparationStatus, updatePreparationNotes } = useStore();
   const workspace = useWorkspace();
   const [openStageId, setOpenStageId] = useState<string | null>(null);
+  const [openAchievementId, setOpenAchievementId] = useState<WeddingAchievementId | null>(null);
+  const [notices, setNotices] = useState<WeddingAchievementUnlock[]>([]);
   const [zoom, setZoom] = useState(1);
+  const seenUnlocks = useRef<{ workspaceId: string; ids: Set<WeddingAchievementId> } | null>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const orderedStages = useMemo(() => [...stages].sort((a, b) => a.order - b.order), [stages]);
   const openStage = orderedStages.find((stage) => stage.id === openStageId) ?? null;
+  const openAchievement = WEDDING_ACHIEVEMENTS.find((achievement) => achievement.id === openAchievementId) ?? null;
+  const workspaceUnlocks = achievementUnlocks.filter((unlock) => unlock.workspaceId === workspace.id);
+  const unlockedIds = new Set(workspaceUnlocks.map((unlock) => unlock.achievementId));
+  const unlockedCount = unlockedIds.size;
+  const achievementProgress = Math.round((unlockedCount / WEDDING_ACHIEVEMENTS.length) * 100);
   const overall = overallPreparationProgress(orderedStages);
   const states = orderedStages.map(checkpointState);
   const completedStages = states.filter((state) => state === "complete").length;
@@ -167,6 +261,23 @@ export default function PetaPersiapanPage() {
         return `${path} C ${middle} ${from.y}, ${middle} ${point.y}, ${point.x} ${point.y}`;
       }, `M ${points[0].x} ${points[0].y}`)
     : "";
+
+  useEffect(() => {
+    const ids = new Set(workspaceUnlocks.map((unlock) => unlock.achievementId));
+    if (!seenUnlocks.current || seenUnlocks.current.workspaceId !== workspace.id) {
+      seenUnlocks.current = { workspaceId: workspace.id, ids };
+      return;
+    }
+    const newlyUnlocked = workspaceUnlocks.filter((unlock) => !seenUnlocks.current?.ids.has(unlock.achievementId));
+    seenUnlocks.current = { workspaceId: workspace.id, ids };
+    if (newlyUnlocked.length) setNotices((current) => [...current, ...newlyUnlocked]);
+  }, [achievementUnlocks, workspace.id]);
+
+  useEffect(() => {
+    if (!notices.length) return;
+    const timer = window.setTimeout(() => setNotices((current) => current.slice(1)), 3600);
+    return () => window.clearTimeout(timer);
+  }, [notices]);
 
   function fitMap() {
     const availableWidth = viewportRef.current?.clientWidth ?? 1000;
@@ -343,6 +454,27 @@ export default function PetaPersiapanPage() {
                         </button>
                       );
                     })}
+                    {WEDDING_ACHIEVEMENTS.map((achievement) => {
+                      const anchor = achievementAnchor(achievement.id, orderedStages);
+                      if (anchor < 0) return null;
+                      const point = points[anchor];
+                      const unlocked = unlockedIds.has(achievement.id);
+                      const newlyUnlocked = notices.some((notice) => notice.achievementId === achievement.id);
+                      const offsetY = achievement.id === "first-step-completed" || achievement.id === "ready-for-the-big-day" ? -48 : 48;
+                      return (
+                        <button
+                          key={achievement.id}
+                          type="button"
+                          onClick={() => setOpenAchievementId(achievement.id)}
+                          aria-label={`${achievement.title}, ${unlocked ? "terbuka" : "belum terbuka"}. Lihat detail pencapaian.`}
+                          title={achievement.title}
+                          className="journey-achievement-stamp absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                          style={{ left: `${point.x + 56}px`, top: `${point.y + offsetY}px` }}
+                        >
+                          <AchievementSeal achievement={achievement} unlocked={unlocked} small newlyUnlocked={newlyUnlocked} />
+                        </button>
+                      );
+                    })}
                   </div>
                   <div className="pointer-events-none absolute bottom-4 right-5 flex items-center gap-1.5 rounded-full border border-[#DED1BD] bg-white/70 px-3 py-1.5 text-[10px] font-medium tracking-wide text-[#8D7D64]">
                     <Sparkles size={12} aria-hidden="true" /> OUR WEDDING JOURNEY
@@ -360,6 +492,62 @@ export default function PetaPersiapanPage() {
           </div>
         </CardBody>
       </Card>
+
+      <section aria-labelledby="journey-achievements-heading" className="space-y-4">
+        <div className="flex flex-col gap-4 rounded-xl border border-[#E8D8C8] bg-gradient-to-r from-[#FBF7EF] via-white to-[#F8F1E7] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#A9874E]">Kenangan perjalanan</p>
+            <h3 id="journey-achievements-heading" className="mt-1 text-lg font-semibold text-ink">Wedding Journey Achievements</h3>
+            <p className="mt-1 text-sm text-ink-soft">Setiap pencapaian adalah bagian dari cerita perjalanan kalian.</p>
+          </div>
+          <div className="w-full rounded-lg border border-[#E8D8C8] bg-white/80 p-3 sm:w-64">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-ink-soft">Koleksi pencapaian</span>
+              <span className="font-semibold text-[#A9874E]">{unlockedCount}/{WEDDING_ACHIEVEMENTS.length} · {achievementProgress}%</span>
+            </div>
+            <ProgressBar className="mt-2" percent={achievementProgress} tone="brand" label="Progres pencapaian Wedding Journey" />
+            <p className="mt-1.5 text-[11px] text-ink-faint">{unlockedCount} terbuka · {WEDDING_ACHIEVEMENTS.length} tersedia</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {WEDDING_ACHIEVEMENTS.map((achievement) => {
+            const unlock = workspaceUnlocks.find((record) => record.achievementId === achievement.id);
+            const currentlyComplete = isAchievementCurrentlyComplete(achievement.id, orderedStages);
+            const newlyUnlocked = notices.some((notice) => notice.achievementId === achievement.id);
+            return (
+              <button
+                key={achievement.id}
+                type="button"
+                onClick={() => setOpenAchievementId(achievement.id)}
+                aria-label={`Detail ${achievement.title}, ${unlock ? "terbuka" : "terkunci"}`}
+                className={`achievement-card group flex h-full min-h-[178px] flex-col rounded-xl border p-4 text-left ${unlock ? "achievement-card-unlocked border-[#E5D5BD] bg-white hover:border-[#C6A66B]" : "achievement-card-locked border-[#E7E1D7] bg-[#F8F6F1] hover:border-[#D8C8B3]"} ${newlyUnlocked ? "achievement-card-reveal" : ""}`}
+              >
+                <div className="flex items-start gap-3">
+                  <AchievementSeal achievement={achievement} unlocked={!!unlock} newlyUnlocked={newlyUnlocked} />
+                  <div className="min-w-0 flex-1">
+                    <h4 className={`text-sm font-semibold leading-5 ${unlock ? "text-ink" : "text-[#777269]"}`}>{achievement.title}</h4>
+                    <p className="mt-1 text-xs leading-5 text-ink-soft">{achievement.description}</p>
+                  </div>
+                </div>
+                <div className="mt-auto flex items-end justify-between gap-2 pt-4">
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider text-ink-faint">{achievement.checkpoint}</p>
+                    {unlock ? (
+                      <p className="mt-1 text-xs font-medium text-[#74866D]">
+                        {currentlyComplete ? "Terbuka" : "Kenangan tersimpan"} · {formatDate(unlock.unlockedAt)}
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-xs font-medium text-[#928C82]">Belum terbuka</p>
+                    )}
+                  </div>
+                  <ChevronRight className={`shrink-0 transition-transform group-hover:translate-x-0.5 ${unlock ? "text-[#A9874E]" : "text-[#B2AA9D]"}`} size={16} aria-hidden="true" />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {weddingReached ? (
         <section className="flex flex-col items-center gap-3 rounded-xl border border-[#D9C69E] bg-gradient-to-r from-[#FBF5E9] via-white to-[#FBF5E9] px-5 py-5 text-center sm:flex-row sm:text-left">
@@ -460,6 +648,94 @@ export default function PetaPersiapanPage() {
           </div>
         ) : null}
       </Modal>
+
+      <Modal
+        open={!!openAchievement}
+        onClose={() => setOpenAchievementId(null)}
+        title={openAchievement?.title ?? "Pencapaian Wedding Journey"}
+        size="lg"
+        mobileSheet
+        panelClassName="achievement-detail-modal"
+      >
+        {openAchievement ? (() => {
+          const unlock = workspaceUnlocks.find((record) => record.achievementId === openAchievement.id);
+          const currentlyComplete = isAchievementCurrentlyComplete(openAchievement.id, orderedStages);
+          const relatedStages = stagesForAchievement(openAchievement.id, orderedStages);
+          const relatedTasks = relatedStages.flatMap((stage) =>
+            stage.items.map((item) => ({ stageName: stage.name, item }))
+          );
+          return (
+            <div className="space-y-5">
+              <div className="achievement-detail-hero flex items-start gap-4 rounded-xl border border-[#E7D7BE] bg-gradient-to-br from-[#FBF7EF] via-white to-[#F3EADF] p-4 sm:p-5">
+                <AchievementSeal achievement={openAchievement} unlocked={!!unlock} />
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#A9874E]">{openAchievement.checkpoint}</p>
+                  <h3 className="mt-1 text-lg font-semibold text-ink">{openAchievement.title}</h3>
+                  <p className="mt-1 text-sm leading-6 text-ink-soft">{openAchievement.description}</p>
+                  <p className="mt-3 text-xs leading-5 text-ink-soft">{openAchievement.reason}</p>
+                  {openAchievement.id === "ready-for-the-big-day" ? (
+                    <p className="mt-2 text-[11px] leading-5 text-[#81776B]">Pencapaian ini hanya mencerminkan penyelesaian checklist persiapan di aplikasi, bukan persetujuan atau konfirmasi resmi dari KUA.</p>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-surface-border px-4 py-3">
+                <span className={`inline-flex items-center gap-2 text-sm font-medium ${unlock ? "text-[#74866D]" : "text-[#81776B]"}`}>
+                  {unlock ? <CheckCircle2 size={16} aria-hidden="true" /> : <LockKeyhole size={15} aria-hidden="true" />}
+                  {unlock ? currentlyComplete ? "Pencapaian terbuka" : "Pernah terbuka · checklist kini berubah" : "Belum terbuka"}
+                </span>
+                {unlock ? <span className="text-xs text-ink-soft">Diraih {formatDate(unlock.unlockedAt)}</span> : null}
+              </div>
+
+              <div>
+                <h4 className="text-sm font-semibold text-ink">Tugas terkait</h4>
+                {relatedTasks.length ? (
+                  <ul className="mt-2 max-h-64 divide-y divide-surface-border overflow-y-auto rounded-lg border border-surface-border">
+                    {relatedTasks.map(({ stageName, item }) => (
+                      <li key={`${stageName}-${item.id}`} className="flex items-start gap-3 px-3 py-3">
+                        <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full ${item.status === "selesai" ? "bg-success-bg text-success" : "bg-[#F1EEE7] text-[#9A8061]"}`}>
+                          {item.status === "selesai" ? <Check size={12} aria-hidden="true" /> : <MapPin size={11} aria-hidden="true" />}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-medium text-ink">{item.title}</p>
+                          <p className="mt-0.5 text-[10px] text-ink-faint">{stageName}</p>
+                        </div>
+                        <span className={`shrink-0 text-[10px] ${item.status === "selesai" ? "font-medium text-success" : "text-ink-faint"}`}>
+                          {item.status === "selesai" ? "Selesai" : "Belum selesai"}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 rounded-lg border border-dashed border-surface-border p-4 text-center text-xs text-ink-faint">
+                    Tugas checkpoint akan tampil di sini saat tersedia.
+                  </p>
+                )}
+              </div>
+              <div className="flex justify-end border-t border-surface-border pt-3">
+                <Button variant="secondary" size="sm" onClick={() => setOpenAchievementId(null)}>Tutup</Button>
+              </div>
+            </div>
+          );
+        })() : null}
+      </Modal>
+
+      <div className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2" aria-live="polite" aria-atomic="false">
+        {notices.slice(0, 3).map((notice) => {
+          const achievement = WEDDING_ACHIEVEMENTS.find((item) => item.id === notice.achievementId);
+          if (!achievement) return null;
+          return (
+            <div key={notice.achievementId} role="status" className="achievement-toast flex items-center gap-3 rounded-xl border border-[#D9C69E] bg-[#FFFCF5] px-4 py-3 shadow-[0_8px_30px_rgba(70,54,34,0.16)]">
+              <AchievementSeal achievement={achievement} unlocked small newlyUnlocked />
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#A9874E]">Milestone unlocked!</p>
+                <p className="mt-0.5 text-sm font-semibold text-ink">{achievement.title}</p>
+              </div>
+              <Sparkles className="ml-auto shrink-0 text-[#C5A46D]" size={17} aria-hidden="true" />
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

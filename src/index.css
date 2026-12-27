@@ -67,6 +67,154 @@ input:focus, select:focus, textarea:focus {
   animation: journey-checkpoint-pulse 2.8s ease-in-out infinite;
 }
 
+.journey-achievement-stamp {
+  padding: 2px;
+  background: rgba(255, 253, 248, 0.88);
+  box-shadow: 0 3px 10px rgba(70, 54, 34, 0.12);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.journey-achievement-stamp:hover {
+  transform: translate(-50%, -50%) scale(1.08);
+  box-shadow: 0 5px 14px rgba(70, 54, 34, 0.2);
+}
+
+.achievement-seal {
+  position: relative;
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #c9ad75;
+  border-radius: 50%;
+  color: #9e7542;
+  background: radial-gradient(circle, #fffaf0 48%, #f0e4ce 100%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.72), 0 2px 6px rgba(70, 54, 34, 0.09);
+}
+
+.achievement-seal::before {
+  position: absolute;
+  inset: 4px;
+  border: 1px dashed rgba(169, 135, 78, 0.62);
+  border-radius: inherit;
+  content: "";
+}
+
+.achievement-seal-unlocked {
+  color: #9a604d;
+  background: radial-gradient(circle, #fffaf1 42%, #f2ddd1 100%);
+}
+
+.achievement-seal-locked {
+  border-color: #cfc8bd;
+  color: #a29b90;
+  background: radial-gradient(circle, #f7f5f0 48%, #e9e5dc 100%);
+  filter: grayscale(0.65);
+  opacity: 0.65;
+}
+
+.achievement-seal-inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+}
+
+.achievement-seal-small {
+  width: 2.65rem;
+  height: 2.65rem;
+}
+
+.achievement-seal-small::before {
+  inset: 3px;
+}
+
+.achievement-seal-check {
+  position: absolute;
+  right: -1px;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  border: 2px solid #fffaf1;
+  border-radius: 50%;
+  color: white;
+  background: #74866d;
+}
+
+.achievement-illustration {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.achievement-illustration-home {
+  color: #ad6652;
+}
+
+.achievement-illustration-document {
+  color: #a9874e;
+}
+
+.achievement-illustration-rings {
+  color: #a9874e;
+}
+
+.achievement-illustration-chest {
+  color: #987846;
+}
+
+.achievement-illustration-accent {
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  color: #91a18a;
+}
+
+.achievement-card {
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.achievement-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(70, 54, 34, 0.08);
+}
+
+.achievement-card-locked:hover {
+  box-shadow: 0 5px 14px rgba(70, 54, 34, 0.05);
+}
+
+.achievement-toast {
+  animation: achievement-toast-enter 260ms ease-out both;
+}
+
+.achievement-stamp-reveal {
+  animation: achievement-stamp-impression 560ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.achievement-stamp-reveal::after {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  z-index: 3;
+  color: #c5a46d;
+  font-size: 17px;
+  line-height: 1;
+  content: "✦";
+  animation: achievement-sparkle 900ms ease-out both;
+}
+
+.achievement-card-reveal {
+  animation: achievement-card-reveal 420ms ease-out both;
+}
+
+.achievement-detail-modal {
+  animation: achievement-modal-enter 220ms ease-out both;
+}
+
 @keyframes onboardingEnter {
   from {
     opacity: 0;
@@ -107,12 +255,95 @@ input:focus, select:focus, textarea:focus {
   }
 }
 
+@keyframes achievement-stamp-impression {
+  0% {
+    opacity: 0;
+    transform: scale(1.35) rotate(-8deg);
+  }
+  68% {
+    opacity: 1;
+    transform: scale(0.94) rotate(2deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes achievement-sparkle {
+  0% {
+    opacity: 0;
+    transform: scale(0.35) rotate(-20deg);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.15) rotate(12deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.8) rotate(25deg);
+  }
+}
+
+@keyframes achievement-card-reveal {
+  from {
+    opacity: 0.55;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes achievement-toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes achievement-modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .step-enter,
   [class*="animate-[onboardingEnter"],
   .journey-route-base,
   .journey-route-complete,
   .journey-current {
+    animation: none;
+  }
+
+  .journey-achievement-stamp,
+  .achievement-card {
+    transition: none;
+  }
+
+  .journey-achievement-stamp:hover {
+    transform: translate(-50%, -50%);
+  }
+
+  .achievement-card:hover {
+    transform: none;
+  }
+
+  .achievement-toast,
+  .achievement-stamp-reveal,
+  .achievement-stamp-reveal::after,
+  .achievement-card-reveal,
+  .achievement-detail-modal {
     animation: none;
   }
 }

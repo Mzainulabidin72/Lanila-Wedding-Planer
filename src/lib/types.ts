@@ -92,6 +92,18 @@ export interface PreparationStage {
   items: PreparationItem[];
 }
 
+export type WeddingAchievementId =
+  | "first-step-completed"
+  | "administrative-journey"
+  | "ready-for-the-big-day"
+  | "the-perfect-journey";
+
+export interface WeddingAchievementUnlock {
+  achievementId: WeddingAchievementId;
+  workspaceId: string;
+  unlockedAt: string;
+}
+
 export type TaskStatus = "todo" | "in_progress" | "completed" | "delayed";
 export type TaskPriority = "low" | "medium" | "high" | "critical";
 

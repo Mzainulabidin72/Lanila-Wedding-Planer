@@ -7,11 +7,13 @@ interface Props {
   title: string;
   children: ReactNode;
   size?: "md" | "lg" | "xl";
+  mobileSheet?: boolean;
+  panelClassName?: string;
 }
 
 const FOCUSABLE = 'a[href], button, textarea, input, select, [tabindex]:not([tabindex="-1"])';
 
-export function Modal({ open, onClose, title, children, size = "md" }: Props) {
+export function Modal({ open, onClose, title, children, size = "md", mobileSheet = false, panelClassName = "" }: Props) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   // onClose terbaru disimpan di ref: efek fokus di bawah tidak boleh berjalan ulang tiap render induk
@@ -71,7 +73,7 @@ export function Modal({ open, onClose, title, children, size = "md" }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
+      className={`fixed inset-0 z-50 flex justify-center bg-ink/40 ${mobileSheet ? "items-end p-0 sm:items-center sm:p-4" : "items-center p-4"}`}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -82,9 +84,9 @@ export function Modal({ open, onClose, title, children, size = "md" }: Props) {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`max-h-[90vh] w-full overflow-y-auto rounded-lg bg-white p-5 shadow-soft focus:outline-none ${
+        className={`max-h-[90vh] w-full overflow-y-auto bg-white p-5 shadow-soft focus:outline-none ${
           size === "xl" ? "max-w-5xl" : size === "lg" ? "max-w-lg" : "max-w-md"
-        }`}
+        } ${mobileSheet ? "max-h-[88dvh] rounded-t-2xl sm:max-h-[90vh] sm:rounded-lg" : "rounded-lg"} ${panelClassName}`}
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 id={titleId} className="text-base font-semibold text-ink">

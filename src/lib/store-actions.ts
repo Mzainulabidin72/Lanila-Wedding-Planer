@@ -7,6 +7,7 @@ import { formatRupiah } from "./derive";
 import { normalizeName, validateGuestInput, type GuestActionError, type GuestErrors, type RawGuestInput } from "./guests";
 import { validateSeserahanInput, type ItemActionError, type RawSeserahanInput, type SeserahanErrors } from "./seserahan";
 import { buildStarterStages } from "./templates";
+import { syncAchievementUnlocks } from "./achievements";
 import {
   QUOTE_STATUSES,
   VENDOR_STATUSES,
@@ -111,7 +112,10 @@ export function updatePreparationStatus(
       ? stage
       : { ...stage, items: stage.items.map((it) => (it.id === itemId ? { ...it, status } : it)) }
   );
-  return withActivity({ ...data, stages }, ctx, status === "selesai" ? "menyelesaikan" : "memperbarui status", item.title);
+  return syncAchievementUnlocks(
+    withActivity({ ...data, stages }, ctx, status === "selesai" ? "menyelesaikan" : "memperbarui status", item.title),
+    ctx.now
+  );
 }
 
 export function updatePreparationNotes(

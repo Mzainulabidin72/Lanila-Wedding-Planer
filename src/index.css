@@ -55,6 +55,51 @@ input:focus, select:focus, textarea:focus {
     linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(214, 196, 167, 0.1));
 }
 
+.guide-hero {
+  background-color: #faf8f5;
+  background-image:
+    radial-gradient(ellipse at 85% 22%, rgba(255, 255, 255, 0.92), transparent 33%),
+    radial-gradient(ellipse at 10% 110%, rgba(226, 211, 188, 0.26), transparent 48%),
+    linear-gradient(120deg, #fbf7ef 0%, #fffdf9 56%, #f3e9df 100%);
+  animation: guide-hero-enter 420ms ease-out both;
+}
+
+.guide-stage-reveal {
+  animation: guide-stage-enter 420ms ease-out both;
+}
+
+.guide-checkpoint-card {
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+@media (min-width: 1280px) {
+  .guide-checkpoint-grid > li:not(:last-child)::after {
+    position: absolute;
+    top: 34px;
+    left: 34px;
+    z-index: 0;
+    width: calc(100% + 0.75rem - 34px);
+    border-top: 1px dashed rgba(169, 135, 78, 0.62);
+    content: "";
+  }
+}
+
+.guide-step > summary {
+  transition: background-color 180ms ease;
+}
+
+.guide-step[open] > summary {
+  background-color: #fffcf6;
+}
+
+.guide-step[open] .guide-chevron {
+  transform: rotate(180deg);
+}
+
+.guide-detail-enter {
+  animation: guide-detail-enter 180ms ease-out both;
+}
+
 .journey-route-base {
   animation: journey-route-draw 1.4s ease-out both;
 }
@@ -244,6 +289,39 @@ input:focus, select:focus, textarea:focus {
   }
 }
 
+@keyframes guide-hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes guide-stage-enter {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes guide-detail-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes onboardingStepEnter {
   from {
     opacity: 0;
@@ -322,12 +400,20 @@ input:focus, select:focus, textarea:focus {
   [class*="animate-[onboardingEnter"],
   .journey-route-base,
   .journey-route-complete,
-  .journey-current {
+  .journey-current,
+  .guide-hero,
+  .guide-stage-reveal,
+  .guide-detail-enter {
     animation: none;
   }
 
   .journey-achievement-stamp,
   .achievement-card {
+    transition: none;
+  }
+
+  .guide-checkpoint-card,
+  .guide-step > summary {
     transition: none;
   }
 

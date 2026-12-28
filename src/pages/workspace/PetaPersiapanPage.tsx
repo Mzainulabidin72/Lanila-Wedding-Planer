@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   AlertCircle,
   Building2,
@@ -233,6 +233,8 @@ function NoteEditor({
 export default function PetaPersiapanPage() {
   const { stages, achievementUnlocks = [], updatePreparationStatus, updatePreparationNotes } = useStore();
   const workspace = useWorkspace();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [openStageId, setOpenStageId] = useState<string | null>(null);
   const [openAchievementId, setOpenAchievementId] = useState<WeddingAchievementId | null>(null);
   const [notices, setNotices] = useState<WeddingAchievementUnlock[]>([]);
@@ -261,6 +263,19 @@ export default function PetaPersiapanPage() {
         return `${path} C ${middle} ${from.y}, ${middle} ${point.y}, ${point.x} ${point.y}`;
       }, `M ${points[0].x} ${points[0].y}`)
     : "";
+
+  useEffect(() => {
+    const requestedStageId =
+      typeof location.state === "object" &&
+      location.state !== null &&
+      "openPreparationStageId" in location.state &&
+      typeof location.state.openPreparationStageId === "string"
+        ? location.state.openPreparationStageId
+        : null;
+    if (!requestedStageId || !orderedStages.some((stage) => stage.id === requestedStageId)) return;
+    setOpenStageId(requestedStageId);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.pathname, location.state, navigate, orderedStages]);
 
   useEffect(() => {
     const ids = new Set(workspaceUnlocks.map((unlock) => unlock.achievementId));
